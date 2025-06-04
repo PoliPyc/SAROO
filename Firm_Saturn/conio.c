@@ -489,7 +489,7 @@ static int pdat_wait;
 
 u32 conio_getc(void)
 {
-	int pdat = pad_read();
+	u32 pdat = pad_read_dual();
 	if(pdat==-1)
 		return 0;
 
@@ -515,7 +515,7 @@ u32 conio_getc(void)
 		break;
 	case 2:
 		// 稳定状态
-		pdat = last_pdat ^ curr_pdat;
+		pdat = curr_pdat ^ last_pdat;
 		last_pdat = curr_pdat;
 		if(curr_pdat){
 			// 转入重复状态
@@ -524,7 +524,7 @@ u32 conio_getc(void)
 		}else{
 			pdat_state = 0;
 		}
-		last_value = (pdat<<16) | curr_pdat;
+		last_value = pdat;
 		return last_value;
 	case 3:
 		// 重复状态

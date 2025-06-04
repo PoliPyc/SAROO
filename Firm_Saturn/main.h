@@ -248,6 +248,8 @@ void scu_dmemcpy(void *dst, void *src, int size, int ch);
 #define PAD_LT      (1<<3)
 
 int pad_read(void);
+u32 pad_read_dual(void);
+
 
 int smpc_cmd(int cmd);
 

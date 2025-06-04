@@ -98,6 +98,21 @@ int pad_read(void)
 	return bits;
 }
 
+u32 pad_read_dual(void)
+{
+	volatile u16 *pad1 = (u16*)0x06020232;
+	volatile u16 *pad2 = (u16*)0x06020236;
+
+	u16 p1 = *pad1;
+	u16 p2 = *pad2;
+
+	// Jeżeli pady mają aktywne niskie bity, trzeba zanegować:
+	p1 ^= 0xFFFF;
+	p2 ^= 0xFFFF;
+
+	return (p2 << 16) | p1;
+}
+
 
 void pad_init(void)
 {
