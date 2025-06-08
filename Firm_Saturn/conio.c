@@ -489,60 +489,62 @@ static int pdat_wait;
 
 u32 conio_getc(void)
 {
-	u32 pdat = pad_read_dual();
-	if(pdat==-1)
-		return 0;
+	u32 pdat_raw = pad_read_dual_serial();
+	u16 pdat_combined = (u16)(pdat_raw | (pdat_raw >> 16)); // połącz oba pady
+	if (pdat_combined == 0x0000) return 0;
 
-	switch(pdat_state){
+	switch (pdat_state) {
 	case 0:
-		// 空闲检测
-		if(pdat != curr_pdat){
-			curr_pdat = pdat;
+		if (pdat_combined != curr_pdat) {
+			curr_pdat = pdat_combined;
 			pdat_state = 1;
 			pdat_count = 0;
 		}
 		break;
+
 	case 1:
-		// 等待稳定
-		if(pdat == curr_pdat){
+		if (pdat_combined == curr_pdat) {
 			pdat_count += 1;
-			if(pdat_count==2){
+			if (pdat_count == 2) {
 				pdat_state = 2;
 			}
-		}else{
+		} else {
 			pdat_state = 0;
 		}
 		break;
+
 	case 2:
-		// 稳定状态
-		pdat = curr_pdat ^ last_pdat;
+		pdat_combined = last_pdat ^ curr_pdat;
 		last_pdat = curr_pdat;
-		if(curr_pdat){
-			// 转入重复状态
+
+		if (curr_pdat) {
 			pdat_state = 3;
-			pdat_wait  = get_timer() + MS2TICK(PAD_REPEAT_TIME);
-		}else{
+			pdat_wait = get_timer() + MS2TICK(PAD_REPEAT_TIME);
+		} else {
 			pdat_state = 0;
 		}
-		last_value = pdat;
+
+		last_value = ((u32)pdat_combined << 16) | curr_pdat;
 		return last_value;
+
 	case 3:
-		// 重复状态
-		if(pdat != curr_pdat){
+		if (pdat_combined != curr_pdat) {
 			pdat_state = 0;
-		}else{
-			if(get_timer()>=pdat_wait){
-				pdat_wait  = PAD_REPEAT_RATE;
+		} else {
+			if (get_timer() >= pdat_wait) {
+				pdat_wait = get_timer() + MS2TICK(PAD_REPEAT_RATE);
 				return last_value;
 			}
 		}
 		break;
+
 	default:
 		break;
 	}
 
 	return 0;
 }
+
 
 
 /******************************************************************************/

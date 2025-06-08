@@ -98,19 +98,59 @@ int pad_read(void)
 	return bits;
 }
 
-u32 pad_read_dual(void)
+typedef struct {
+	u8 port_id;     // 0x08 for Port A, 0x09 for Port B
+	int state;      // 0: start, 1: waiting, 2: wait for VBLANK
+	u16 value;
+} PadState;
+
+static PadState pads[2] = {
+	{ .port_id = 0x08, .state = 0 }, // PAD 1
+	{ .port_id = 0x09, .state = 0 }  // PAD 2
+};
+
+u32 pad_read_dual_serial(void)
 {
-	volatile u16 *pad1 = (u16*)0x06020232;
-	volatile u16 *pad2 = (u16*)0x06020236;
+	static int current_port = 0; // 0 = port A, 1 = port B
+	u16 result = 0xFFFF;
 
-	u16 p1 = *pad1;
-	u16 p2 = *pad2;
+	PadState *pad = &pads[current_port];
 
-	// Jeżeli pady mają aktywne niskie bity, trzeba zanegować:
-	p1 ^= 0xFFFF;
-	p2 ^= 0xFFFF;
+	switch (pad->state) {
+	case 0:
+		if ((TVSTAT & 0x0008) == 0) break; // Czekaj na VBLANK IN
+		if (SF & 0x01) break;             // Jeśli zajęty, przerwij
 
-	return (p2 << 16) | p1;
+		SF = 0x01;
+		IREG0 = 0x00;
+		IREG1 = pad->port_id; // 0x08 = port A, 0x09 = port B
+		IREG2 = 0xf0;
+		COMREG = 0x10;
+		pad->state = 1;
+		break;
+
+	case 1:
+		if (SF & 0x01) break; // Nadal zajęty?
+		if (pad->port_id == 0x08) {
+			pad->value = (OREG2 << 8) | OREG3;  // Port A
+		} else {
+			pad->value = ((OREG3 & 0xFF) << 8) | (OREG2 & 0xFF);
+		}
+		pad->value ^= 0xFFFF;
+		IREG0 = 0x40;
+		pad->state = 2;
+		break;
+
+	case 2:
+		if ((TVSTAT & 0x0008) == 0) {
+			pad->state = 0;
+			current_port ^= 1; // Zmień pad na następny
+		}
+		break;
+	}
+
+	// Zsumuj wyniki z obu padów
+	return ((u32)pads[1].value << 16) | pads[0].value;
 }
 
 

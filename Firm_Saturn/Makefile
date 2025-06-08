@@ -4,10 +4,10 @@
 # Creative Commons Attribution-ShareAlike 3.0 Unported (CC BY-SA 3.0)
 #
 
-CC	=	sh-elf-gcc
-AS	=	sh-elf-as
-OBJDUMP = sh-elf-objdump
-OBJCOPY = sh-elf-objcopy
+CC	=	saturn-sh2-elf-gcc
+AS	=	saturn-sh2-elf-as
+OBJDUMP =       saturn-sh2-elf-objdump
+OBJCOPY =       saturn-sh2-elf-objcopy
 #LDFLAGS	=	-nostartfiles -nostdlib -T ldscript
 LDFLAGS	=	-nostartfiles -T ldscript
 FLAGS	=	-Wall -m2 -Os -fomit-frame-pointer -std=c99
